@@ -366,3 +366,12 @@ footer .brand b span{color:#ffd45e}
 .admin-review-box p{margin:6px 0}
 .admin-review-box .row-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .dark-mode .admin-review-box{background:#2b2018;border-color:#5a3a2a}
+
+.hero h1 em {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    font-style: normal;
+}

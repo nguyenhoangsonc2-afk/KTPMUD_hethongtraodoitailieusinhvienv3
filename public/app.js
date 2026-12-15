@@ -397,8 +397,8 @@ async function renderNotifications() {
 
 /* ---------- Quản trị ---------- */
 async function renderAdmin() {
-  const tabs = [["reports", "Báo cáo"], ["users", "Người dùng"], ["listings", "Tin đăng"]];
-  $("#app").innerHTML = `<section class="page-shell"><div class="page-head"><div><div class="eyebrow">ADMIN WORKSPACE</div><h1>Quản trị cộng đồng.</h1><p>Xử lý báo cáo vi phạm, kiểm duyệt tin đăng và quản lý tài khoản.</p></div></div><div class="admin-stats" id="adminStats"></div>
+  const tabs = [["reports", "Báo cáo"], ["users", "Người dùng"], ["listings", "Tin đăng"], ["exchanges", "Giao dịch"]];
+  $("#app").innerHTML = `<section class="page-shell"><div class="page-head"><div><div class="eyebrow">ADMIN WORKSPACE</div><h1>Quản trị cộng đồng.</h1><p>Xử lý báo cáo vi phạm, kiểm duyệt tin đăng, quản lý tài khoản và theo dõi giao dịch.</p></div></div><div class="admin-stats" id="adminStats"></div>
     <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${state.adminTab === k ? "active" : ""}" data-act="admintab" data-tab="${k}">${l}</button>`).join("")}</div><div class="admin-panel table-wrap" id="adminBody">Đang tải…</div></section>`;
   try {
     const d = await api("/api/admin/summary");
@@ -413,11 +413,15 @@ async function renderAdmin() {
       if (!$("#adminBody")) return;
       body.innerHTML = `<table class="admin-table"><thead><tr><th>#</th><th>Tên</th><th>Email</th><th>Vai trò</th><th>Tin đăng</th><th>Đánh giá</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${users.map(u => `<tr><td>${u.id}</td><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${u.listing_count}</td><td>★ ${Number(u.rating).toFixed(1)} (${u.review_count})</td><td><span class="status-badge ${u.status === "active" ? "ok" : "bad"}">${u.status === "active" ? "Hoạt động" : "Đã khóa"}</span></td>
         <td>${u.role === "admin" || u.id === state.me.id ? "—" : `<button class="btn ${u.status === "active" ? "btn-danger" : "btn-light"} btn-small" data-act="lock" data-id="${u.id}" data-status="${u.status === "active" ? "locked" : "active"}">${u.status === "active" ? "Khóa" : "Mở khóa"}</button>`}</td></tr>`).join("")}</tbody></table>`;
-    } else {
+    } else if (state.adminTab === "listings") {
       const ls = await api("/api/admin/listings");
       if (!$("#adminBody")) return;
       body.innerHTML = `<table class="admin-table"><thead><tr><th>#</th><th>Tài liệu</th><th>Người đăng</th><th>Hình thức</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${ls.map(l => `<tr><td>${l.id}</td><td>${esc(l.title)}</td><td>${esc(l.owner_name)}</td><td>${esc(l.mode)}</td><td><span class="status-badge ${l.status === "Đang tìm chủ mới" ? "ok" : l.status === "Đã gỡ" ? "bad" : "muted"}">${esc(l.status)}</span></td>
         <td><div class="row-actions"><button class="btn btn-light btn-small" data-act="view-listing" data-id="${l.id}">Xem bài</button>${l.status === "Đã gỡ" || l.status === "Đã ẩn" ? `<button class="btn btn-light btn-small" data-act="modlisting" data-id="${l.id}" data-status="Đang tìm chủ mới">Khôi phục</button>` : ""}${l.status !== "Đã gỡ" ? `<button class="btn btn-danger btn-small" data-act="modlisting" data-id="${l.id}" data-status="Đã gỡ">Gỡ bài</button>` : ""}</div></td></tr>`).join("")}</tbody></table>`;
+    } else {
+      const exchanges = await api("/api/admin/exchanges");
+      if (!$("#adminBody")) return;
+      body.innerHTML = exchanges.length ? `<table class="admin-table"><thead><tr><th>Mã GD</th><th>Tài liệu / giao dịch</th><th>Người yêu cầu</th><th>Người đăng</th><th>Hình thức</th><th>Trạng thái GD</th><th>Thời gian</th><th>Lời nhắn</th></tr></thead><tbody>${exchanges.map(x => `<tr><td>#${x.id}</td><td>${esc(x.listing_title)}<small style="display:block;color:var(--muted)">Tin #${x.listing_id}</small></td><td>${esc(x.requester_name)}<small style="display:block;color:var(--muted)">${esc(x.requester_email)}</small></td><td>${esc(x.owner_name)}<small style="display:block;color:var(--muted)">${esc(x.owner_email)}</small></td><td>${esc(x.listing_mode || "—")}</td><td><span class="status-badge ${x.status === "Đã hoàn tất" ? "ok" : x.status === "Đã từ chối" || x.status === "Đã hủy" ? "bad" : "muted"}">${esc(x.status)}</span></td><td>${esc(fmt(x.created_at))}</td><td>${esc(x.message || "—")}</td></tr>`).join("")}</tbody></table>` : empty("Chưa có giao dịch", "Các yêu cầu trao đổi tài liệu sẽ xuất hiện tại đây khi người dùng tạo giao dịch.", "");
     }
   } catch (e) { if ($("#adminBody")) $("#adminBody").textContent = e.message; }
 }

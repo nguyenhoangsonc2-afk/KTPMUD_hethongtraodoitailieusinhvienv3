@@ -16,7 +16,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 const dataDir = path.join(ROOT, "data");
-const uploadDir = path.join(ROOT, "uploads");
+const uploadDir = process.env.UPLOAD_DIR || path.join(ROOT, "uploads");
 fs.mkdirSync(dataDir, { recursive: true });
 fs.mkdirSync(uploadDir, { recursive: true });
 
@@ -828,6 +828,18 @@ app.get("/api/admin/summary", requireAdmin, (_req, res) => {
     reports: db.prepare(`SELECT r.*,u.name AS reporter_name,l.title AS listing_title,l.status AS listing_status,l.user_id AS owner_id
       FROM reports r JOIN users u ON u.id=r.reporter_id LEFT JOIN listings l ON l.id=r.listing_id ORDER BY (r.status='Chờ xử lý') DESC, r.id DESC`).all()
   });
+});
+app.get("/api/admin/exchanges", requireAdmin, (_req, res) => {
+  const rows = db.prepare(`SELECT e.id, e.message, e.status, e.created_at,
+      l.id AS listing_id, l.title AS listing_title, l.mode AS listing_mode, l.status AS listing_status,
+      requester.id AS requester_id, requester.name AS requester_name, requester.email AS requester_email,
+      owner.id AS owner_id, owner.name AS owner_name, owner.email AS owner_email
+    FROM exchanges e
+    JOIN listings l ON l.id = e.listing_id
+    JOIN users requester ON requester.id = e.requester_id
+    JOIN users owner ON owner.id = e.owner_id
+    ORDER BY e.id DESC`).all();
+  res.json(rows);
 });
 app.patch("/api/admin/reports/:id", requireAdmin, (req, res) => {
   const r = db.prepare("SELECT r.*, l.title AS listing_title, l.user_id AS owner_id FROM reports r LEFT JOIN listings l ON l.id=r.listing_id WHERE r.id=?").get(Number(req.params.id));
