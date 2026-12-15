@@ -367,6 +367,42 @@ footer .brand b span{color:#ffd45e}
 .admin-review-box .row-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
 .dark-mode .admin-review-box{background:#2b2018;border-color:#5a3a2a}
 
+/* Admin: thân thiện hóa hộp thoại nhập lý do gỡ bài */
+.violation-reason-intro{display:flex;align-items:flex-start;gap:13px;padding:4px 0 16px}
+.violation-reason-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:13px;background:#fff0e9;color:#c45b3c;font:800 22px Manrope,sans-serif}
+.violation-reason-intro h3{margin:2px 0 5px;color:var(--ink,#243b30);font:800 15px Manrope,sans-serif}
+.violation-reason-intro p{margin:0;color:var(--muted,#78877c);font-size:12px;line-height:1.65}
+.violation-reason-guidance{padding:11px 13px;margin-bottom:18px;border:1px solid #e4ebdf;border-radius:10px;background:#f6f8f3;color:#66776a;font-size:11px;line-height:1.6}
+.violation-reason-guidance b{color:#3c624a}
+.violation-reason-field label{display:block;margin-bottom:8px;font-size:12px;font-weight:800;color:var(--ink,#243b30)}
+.violation-reason-field label span{color:#c45b3c}
+.violation-reason-field .text-field{width:100%;min-height:112px;resize:vertical;line-height:1.65;padding:12px 13px;border:1px solid var(--line,#dfe6dc);border-radius:10px;font:inherit;font-size:12px;transition:border-color .18s,box-shadow .18s}
+.violation-reason-field .text-field:focus{outline:none;border-color:#71966d;box-shadow:0 0 0 3px #71966d24}
+.violation-reason-meta{display:flex;justify-content:space-between;gap:12px;margin-top:7px;color:var(--muted,#78877c);font-size:10px;line-height:1.5}
+.violation-reason-meta small:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.violation-reason-actions{margin-top:20px;align-items:center}
+.violation-reason-actions .btn-danger{background:#b94d3a;color:#fff}
+.violation-reason-actions .btn-danger:hover{background:#a63e2d}
+.dark-mode .violation-reason-icon{background:#402b25;color:#ffb19a}
+.dark-mode .violation-reason-guidance{background:#1d2d23;border-color:#344b3a;color:#b2c1b3}
+.dark-mode .violation-reason-guidance b{color:#b9d5ad}
+.dark-mode .violation-reason-intro h3,.dark-mode .violation-reason-field label{color:var(--ink)}
+@media(max-width:620px){.violation-reason-intro{gap:10px}.violation-reason-icon{flex-basis:36px;width:36px;height:36px;border-radius:11px}.violation-reason-actions{gap:8px}.violation-reason-actions .btn{flex:1;padding:11px 9px}.violation-reason-meta{font-size:9px}}
+
+
+/* ---------- Cải thiện cách hiển thị thông báo gỡ bài ---------- */
+.notif-content{flex:1;min-width:0;line-height:1.65}
+.notif-message{overflow-wrap:anywhere}
+.notif-violation-reason{margin-top:10px;padding:12px 14px;border:1px solid #eadfd2;border-left:4px solid #c45b3c;border-radius:10px;background:#fff8f3;color:var(--ink,#243b30)}
+.notif-violation-reason strong{display:block;margin-bottom:4px;color:#a94731;font-size:11px;font-weight:800}
+.notif-violation-reason p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.7}
+.notif a.notif-open{display:flex;align-items:center;justify-content:center;gap:8px;align-self:center;flex:0 0 auto;min-width:132px;min-height:46px;margin-left:8px;padding:11px 16px;border:1px solid #b8d8ce;border-radius:12px;background:linear-gradient(135deg,#f0fbf7,#e7f5f2);color:#176b61;font-size:12px;font-weight:800;text-align:center;text-decoration:none;box-shadow:0 3px 0 rgba(23,107,97,.08);transition:background .2s,transform .2s,box-shadow .2s}
+.notif a.notif-open:hover{background:#dff3ed;transform:translateY(-1px);box-shadow:0 6px 14px rgba(23,107,97,.13)}
+.dark-mode .notif-violation-reason{background:#2a2923;border-color:#594238;color:var(--ink)}
+.dark-mode .notif-violation-reason strong{color:#ffb19a}
+.dark-mode .notif a.notif-open{background:#203a33;border-color:#3a665a;color:#c3eee1}
+.dark-mode .notif a.notif-open:hover{background:#294a41}
+@media(max-width:620px){.notif{flex-wrap:wrap}.notif-content{flex:1 1 calc(100% - 52px)}.notif a.notif-open{margin:4px 0 0 46px;min-width:150px;min-height:44px}}
 .hero h1 em {
     font-family: inherit;
     font-size: inherit;

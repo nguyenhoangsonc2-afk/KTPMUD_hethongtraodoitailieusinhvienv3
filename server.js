@@ -848,10 +848,12 @@ app.patch("/api/admin/reports/:id", requireAdmin, (req, res) => {
   const action = req.body.action;
   if (!["remove", "dismiss", "resolve"].includes(action)) return res.status(400).json({ error: "Thao tác không hợp lệ." });
   if (action === "remove" && !r.listing_id) return res.status(400).json({ error: "Báo cáo này không gắn với bài đăng nào." });
+  const violationReason = str(req.body.violation_reason, 500);
+  if (action === "remove" && !violationReason) return res.status(400).json({ error: "Vui lòng nhập lý do vi phạm để thông báo cho người đăng." });
   db.transaction(() => {
     if (action === "remove") {
       db.prepare("UPDATE listings SET status='Đã gỡ' WHERE id=?").run(r.listing_id);
-      notify(r.owner_id, "moderation", `Bài đăng “${r.listing_title}” đã bị gỡ do vi phạm.`, "profile");
+      notify(r.owner_id, "moderation", `Bài đăng “${r.listing_title}” đã bị gỡ do vi phạm. Lý do: ${violationReason}`, "profile");
     }
     db.prepare("UPDATE reports SET status=? WHERE id=?").run(action === "dismiss" ? "Bác bỏ" : "Đã xử lý", r.id);
   })();

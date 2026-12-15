@@ -390,7 +390,13 @@ async function renderNotifications() {
   try {
     const items = await api("/api/notifications");
     if (!paint("notifications", `<section class="page-shell"><div class="page-head"><div><div class="eyebrow">CẬP NHẬT</div><h1>Thông báo.</h1><p>Yêu cầu trao đổi, lịch hẹn, đánh giá và gợi ý tài liệu phù hợp.</p></div></div>
-      ${items.map(n => `<div class="notif ${n.is_read ? "" : "unread"}"><span class="request-symbol" style="width:34px;height:34px;font-size:15px">${{ exchange: "⇄", meeting: "📅", match: "✦", review: "★", report: "⚑", moderation: "⚠" }[n.type] || "•"}</span><div>${esc(n.text)}<small>${esc(fmt(n.created_at))}</small></div>${n.link ? `<a href="#" data-page="${esc(n.link)}">Mở ↗</a>` : ""}</div>`).join("") || empty("Chưa có thông báo", "Các cập nhật mới sẽ xuất hiện tại đây.", "")}</section>`)) return;
+      ${items.map(n => {
+        const text = String(n.text || "");
+        const reasonMarker = n.type === "moderation" ? text.indexOf(" Lý do: ") : -1;
+        const messageText = reasonMarker >= 0 ? text.slice(0, reasonMarker) : text;
+        const violationReason = reasonMarker >= 0 ? text.slice(reasonMarker + " Lý do: ".length) : "";
+        return `<div class="notif ${n.is_read ? "" : "unread"}"><span class="request-symbol" style="width:34px;height:34px;font-size:15px">${{ exchange: "⇄", meeting: "📅", match: "✦", review: "★", report: "⚑", moderation: "⚠" }[n.type] || "•"}</span><div class="notif-content"><div class="notif-message">${esc(messageText)}</div>${violationReason ? `<div class="notif-violation-reason"><strong>Lý do vi phạm</strong><p>${esc(violationReason)}</p></div>` : ""}<small>${esc(fmt(n.created_at))}</small></div>${n.link && !(n.type === "moderation" && violationReason) ? `<a class="notif-open" href="#" data-page="${esc(n.link)}">Mở thông báo <span aria-hidden="true">↗</span></a>` : ""}</div>`;
+      }).join("") || empty("Chưa có thông báo", "Các cập nhật mới sẽ xuất hiện tại đây.", "")}</section>`)) return;
     if (items.some(n => !n.is_read)) { await api("/api/notifications/read-all", { method: "POST" }); refreshUnread(); }
   } catch (e) { toast(e.message); }
 }
@@ -548,6 +554,28 @@ async function openOwnerReviews(uid) {
   } catch (e) { toast(e.message); }
 }
 
+function openViolationReasonModal(reportId, closeDetail = false) {
+  openModal("Lý do gỡ bài", `
+    <div class="violation-reason-intro">
+      <span class="violation-reason-icon" aria-hidden="true">!</span>
+      <div><h3>Xác nhận bài đăng vi phạm</h3><p>Hãy nêu rõ nội dung vi phạm để người đăng hiểu lý do bài bị gỡ.</p></div>
+    </div>
+    <div class="violation-reason-guidance"><b>Gợi ý:</b> Nêu hành vi hoặc nội dung cụ thể, tránh lời lẽ quy chụp.</div>
+    <div class="form-group violation-reason-field">
+      <label for="violationReason">Lý do vi phạm <span aria-hidden="true">*</span></label>
+      <textarea class="text-field" id="violationReason" maxlength="500" rows="4" placeholder="Ví dụ: Bài đăng chứa thông tin không đúng về tài liệu và vi phạm quy định cộng đồng…" aria-describedby="violationReasonHelp"></textarea>
+      <div class="violation-reason-meta"><small id="violationReasonHelp">Lý do này sẽ được gửi đến người đăng trong thông báo.</small><small><span id="violationReasonCount">0</span>/500</small></div>
+    </div>
+    <div class="form-actions violation-reason-actions">
+      <button type="button" class="btn btn-light" data-act="close">Hủy</button>
+      <button type="button" class="btn btn-danger" data-act="confirm-remove-report" data-id="${reportId}" data-close="${closeDetail ? "1" : "0"}">Xác nhận gỡ bài</button>
+    </div>`);
+  const field = $("#violationReason");
+  const count = $("#violationReasonCount");
+  if (field && count) field.addEventListener("input", () => { count.textContent = String(field.value.length); });
+  if (field) field.focus();
+}
+
 /* ---------- Xử lý click tập trung ---------- */
 const act = {
   close: () => closeModal(),
@@ -576,7 +604,39 @@ const act = {
   "close-request": async t => { try { await api("/api/requests/" + t.dataset.id, { method: "PATCH", body: { status: "Đã đóng" } }); toast("Đã đóng nhu cầu."); renderRequests(); } catch (e) { toast(e.message); } },
   admintab: t => { state.adminTab = t.dataset.tab; renderAdmin(); },
   "view-listing": t => openDetail(t.dataset.id, { admin: true, reportId: t.dataset.report }),
-  report: async t => { try { await api("/api/admin/reports/" + t.dataset.id, { method: "PATCH", body: { action: t.dataset.do } }); toast("Đã xử lý báo cáo."); if (t.dataset.close) closeModal(); renderAdmin(); } catch (e) { toast(e.message); } },
+  report: async t => {
+    if (t.dataset.do === "remove") {
+      openViolationReasonModal(t.dataset.id, t.dataset.close === "1");
+      return;
+    }
+    try {
+      await api("/api/admin/reports/" + t.dataset.id, { method: "PATCH", body: { action: t.dataset.do, violation_reason: "" } });
+      toast("Đã xử lý báo cáo."); if (t.dataset.close) closeModal(); renderAdmin();
+    } catch (e) { toast(e.message); }
+  },
+  "confirm-remove-report": async t => {
+    const field = $("#violationReason");
+    const violationReason = field ? field.value.trim() : "";
+    if (!violationReason) {
+      toast("Cốt nhập lý do vi phạm trước khi xác nhận nhé.");
+      if (field) field.focus();
+      return;
+    }
+    const reportId = t.dataset.id;
+    const closeDetail = t.dataset.close === "1";
+    t.disabled = true;
+    t.textContent = "Đang xử lý…";
+    try {
+      await api("/api/admin/reports/" + reportId, { method: "PATCH", body: { action: "remove", violation_reason: violationReason } });
+      closeModal();
+      toast("Đã gỡ bài và gửi lý do vi phạm cho người đăng.");
+      renderAdmin();
+    } catch (e) {
+      toast(e.message);
+      t.disabled = false;
+      t.textContent = "Xác nhận gỡ bài";
+    }
+  },
   lock: async t => { try { await api("/api/admin/users/" + t.dataset.id, { method: "PATCH", body: { status: t.dataset.status } }); toast(t.dataset.status === "locked" ? "Đã khóa tài khoản." : "Đã mở khóa tài khoản."); renderAdmin(); } catch (e) { toast(e.message); } },
   modlisting: async t => { try { await api("/api/admin/listings/" + t.dataset.id, { method: "PATCH", body: { status: t.dataset.status } }); toast("Đã cập nhật tin đăng."); if (t.dataset.close) closeModal(); renderAdmin(); } catch (e) { toast(e.message); } },
   edit: t => { const item = (window.__mine || []).find(x => x.id === Number(t.dataset.id)); if (item) openEditListing(item); },
